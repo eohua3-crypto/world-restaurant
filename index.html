@@ -184,7 +184,7 @@ const fmt=g=>{if(g>=1000)return N(Math.round(g/10)/100)+" كغم";if(g<10)return
 const nz=s=>s.toLowerCase().replace(/[ً-ْـ]/g,"").replace(/[أإآٱ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه").replace(/ؤ/g,"و").replace(/ئ/g,"ي");
 const flag=iso=>iso&&iso.length==2?String.fromCodePoint(...[...iso.toUpperCase()].map(c=>127397+c.charCodeAt(0))):"🌍";
 const fl=n=>CM[n]?flag(CM[n][1]):"🌍";
-const NAV=[["home","🏠","اكتشف"],["browse","📖","القائمة"],["cook","🍳","نطبخ"],["countries","🌍","الدول"],["fav","❤️","مفضلتي"]];
+const NAV=[["home","🏠","اكتشف"],["browse","📖","القائمة"],["cook","🍳","نطبخ"],["how","👨‍🍳","كيف تطبخ"],["countries","🌍","الدول"],["fav","❤️","مفضلتي"]];
 const PROTS=["الكل","دجاج","لحم","بحري","نباتي"];
 const PL={"الكل":"🍽️ الكل","دجاج":"🍗 دجاج","لحم":"🥩 لحم","بحري":"🐟 بحري","نباتي":"🥦 نباتي"};
 const ORDER=["رئيسية","أرز","مقبلات","شوربات","سلطات","مأكولات بحرية","معكرونة","ساندويتش","مخبوزات","فطور","صلصات","حلويات","مشروبات","نباتي"];
@@ -258,10 +258,24 @@ function countries(){
   app.querySelectorAll(".ct").forEach(b=>b.onclick=()=>{Object.assign(S,{country:b.dataset.c,cat:"الكل",prot:"الكل",lv:"0",tab:"browse",lim:48});render()})}
 function favs(){const l=D.filter(d=>fav.has(d._k)&&match(d));
   app.innerHTML=`<div class="sec"><h3>❤️ مفضلتي</h3></div>`+(l.length?`<div class="grid">${l.map(card).join("")}</div>`:`<div class="empty"><b>🤍</b>اضغط على القلب في أي أكلة لتجدها هنا.</div>`);bindCards()}
+let hk=-1;
+function howTo(){
+  if(hk<0){
+    let q=(window._hq||"");const qq=nz(q.trim());
+    const l=D.filter(d=>!d._x&&(!S.hide||!d.w)&&(!qq||qq.split(/\s+/).every(w=>d._h.includes(w)))).slice(0,60);
+    app.innerHTML=`<div class="sec"><h3>👨‍🍳 كيف تطبخ</h3></div><div class="pnl"><p class="note" style="margin:0 0 10px">اختر أي طبق لترى طريقة طهيه خطوة بخطوة.</p><input type="search" id="hq" placeholder="ابحث عن طبق…" value="${q}"></div><div class="grid">${l.map(d=>`<div class="card-d" data-hk="${d._k}"><div class="pic" style="background:${grad(d.k)}"><span>${d.e}</span></div><div class="bd"><b>${d.n}</b><small><span>${d.cs[0]?fl(d.cs[0])+" "+d.cs[0]:"🌍"}</span></small></div></div>`).join("")}</div>`;
+    const hq=$("#hq");hq.oninput=()=>{window._hq=hq.value;const p=hq.selectionStart;howTo();const n=$("#hq");n.focus();n.setSelectionRange(p,p)};
+    app.querySelectorAll("[data-hk]").forEach(b=>b.onclick=()=>{hk=+b.dataset.hk;howTo();window.scrollTo(0,0)});
+    return;
+  }
+  const d=D[hk];
+  app.innerHTML=`<div class="sec"><h3>${d.e} ${d.n}</h3></div><div class="row" style="margin:0 0 10px"><button class="chip" id="hb">➜ رجوع للقائمة</button></div><div class="pnl"><h4>👨‍🍳 طريقة الطهي</h4>${d.s.map((x,i)=>`<div class="step"><b class="n">${N(i+1)}</b><div>${x}</div></div>`).join("")}<p class="note" style="margin-bottom:0">المقادير تقريبية لوصفة كلاسيكية معروفة. اضبط الملح والتوابل حسب ذوقك.</p></div>`;
+  $("#hb").onclick=()=>{hk=-1;howTo();window.scrollTo(0,0)};
+}
 function render(keep){
   document.body.classList.remove('dt');drawNav();if(!keep)window.scrollTo(0,0);
   if(S.q&&S.tab!=="browse"&&S.tab!=="fav"){S.tab="browse"}
-  ({home,browse:()=>browse(keep),cook,countries,fav:favs})[S.tab]();
+  ({home,browse:()=>browse(keep),cook,how:howTo,countries,fav:favs})[S.tab]();
 }
 function drawNav(){$("#nav").innerHTML=NAV.map(([k,e,l])=>`<button class="${S.tab===k?"on":""}" data-t="${k}"><em>${e}</em>${l}</button>`).join("");
   $("#nav").querySelectorAll("button").forEach(b=>b.onclick=()=>{if(detail!==null)closeD(true);S.tab=b.dataset.t;if(S.tab!=="browse"){S.cat="الكل";S.prot="الكل";S.lv="0";S.country="";S.q="";$("#q").value="";$("#clr").style.display="none"}S.lim=48;render()})}
@@ -285,7 +299,7 @@ function cook(){
   <div class="calc" style="grid-template-columns:1fr 1fr;margin-top:8px"><div><label class="l">عدد الأشخاص</label><input type="number" id="cn" min="1" value="${c.n}" inputmode="numeric"></div>
   <label class="sw" style="align-self:end;margin:0 0 12px"><input type="checkbox" id="co" ${c.opt?"checked":""}> أضف الاختياريات</label></div></div>
   <div class="pnl"><h4>🍽️ قائمة الطبخة</h4>${parts.map(([i,p,t])=>`<div class="sdr"><span class="pill ${t==="لازم معه"?"must":""}">${t}</span><button class="lk" data-k="${i}">${D[i].e} ${D[i].n}</button></div>`).join("")}</div>
-  <div class="pnl"><h4>👨‍🍳 كيف تُطبخ ${d.n}</h4>${d.s.map((x,i)=>`<div class="step"><b class="n">${N(i+1)}</b><div>${x}</div></div>`).join("")}</div><div class="pnl"><h4>🛒 قائمة التسوّق الموحّدة</h4>${Object.entries(tot).sort((a,b)=>b[1].g-a[1].g).map(([n,y])=>`<div class="ing"><span class="ck">✓</span><span class="nm">${n}</span><span class="q">${fmt(y.g)}${y.u&&y.w?`<small>≈ ${N(Math.round(y.g/y.w*2)/2)} ${y.u}</small>`:""}</span></div>`).join("")}<button class="btn" id="cp">📋 نسخ القائمة</button></div>`;
+  <div class="pnl"><h4>🛒 قائمة التسوّق الموحّدة</h4>${Object.entries(tot).sort((a,b)=>b[1].g-a[1].g).map(([n,y])=>`<div class="ing"><span class="ck">✓</span><span class="nm">${n}</span><span class="q">${fmt(y.g)}${y.u&&y.w?`<small>≈ ${N(Math.round(y.g/y.w*2)/2)} ${y.u}</small>`:""}</span></div>`).join("")}<button class="btn" id="cp">📋 نسخ القائمة</button></div>`;
   app.innerHTML=h;
   app.querySelectorAll(".ing").forEach(r=>r.onclick=()=>r.classList.toggle("on"));
   $("#chg").onclick=()=>{c.k=-1;cook()};
