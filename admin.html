@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f1a17">
+<link rel="manifest" href="manifest.json">
+<title>مدير مطعم العالم</title>
+<style>
+:root{--bg:#f6f2ec;--card:#fff;--ink:#1f1a17;--mute:#7b6f66;--line:#ece4d9;--acc:#f26b21;--acc2:#fff0e6;--bad:#dc2626;--ok:#16a34a}
+@media (prefers-color-scheme:dark){:root{--bg:#14100d;--card:#1f1915;--ink:#f5ede4;--mute:#a89a8d;--line:#322a23;--acc2:#3a2112}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",Tahoma,"Noto Sans Arabic",system-ui,sans-serif;line-height:1.6;padding-bottom:40px}
+button,input,select,textarea{font:inherit;color:inherit}
+header{background:#1f1a17;color:#fff;padding:14px 16px;position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px}
+header b{font-size:18px;flex:1}
+header a{color:#ffb36b;text-decoration:none;font-weight:600}
+.w{max-width:900px;margin:auto;padding:14px 16px}
+.card{background:var(--card);border-radius:18px;padding:14px;margin:12px 0;box-shadow:0 1px 2px rgba(0,0,0,.06),0 6px 18px rgba(0,0,0,.06)}
+input,select,textarea{width:100%;border:1.5px solid var(--line);background:var(--bg);border-radius:12px;padding:10px 12px;outline:none;min-height:44px}
+input:focus,select:focus,textarea:focus{border-color:var(--acc)}
+textarea{min-height:110px;resize:vertical}
+label{font-size:12.5px;color:var(--mute);display:block;margin:8px 0 3px}
+.btn{border:0;border-radius:12px;padding:10px 16px;font-weight:700;cursor:pointer;background:var(--acc);color:#fff;min-height:44px}
+.btn.g{background:var(--bg);color:var(--ink);border:1.5px solid var(--line)}
+.btn.r{background:var(--bad)}
+.btn.o{background:var(--ok)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row>*{flex:1;min-width:120px}
+.row>.fix{flex:none;min-width:0}
+.item{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+.item:last-child{border:0}
+.item .e{font-size:28px}
+.item small{color:var(--mute);display:block}
+.tag{font-size:12px;border-radius:99px;padding:0 9px;background:var(--acc2);color:var(--acc);font-weight:700}
+.tag.x{background:#fee2e2;color:var(--bad)}
+.tag.n{background:#dcfce7;color:var(--ok)}
+.ig{display:grid;grid-template-columns:2fr 1fr 1fr 1fr auto;gap:6px;margin:6px 0;align-items:center}
+.ig input{min-height:40px;padding:6px 8px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
+.stats div{background:var(--bg);border-radius:12px;padding:8px;text-align:center}
+.stats b{font-size:20px;display:block}
+.note{color:var(--mute);font-size:13px}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#1f1a17;color:#fff;border-radius:99px;padding:10px 20px;display:none;z-index:9}
+</style>
+</head>
+<body>
+<header><b>⚙️ مدير مطعم العالم</b><a href="index.html">← التطبيق</a></header>
+<div class="w" id="app"></div>
+<div id="toast"></div>
+<script>
+const $=s=>document.querySelector(s),app=$("#app");
+const CATS=["رئيسية","أرز","مقبلات","شوربات","سلطات","مأكولات بحرية","معكرونة","ساندويتش","مخبوزات","فطور","صلصات","حلويات","مشروبات","نباتي"];
+let D=[],C=[],O={edit:{},del:[],add:[]},sel=null,q="",view="list",lim=40;
+const nz=s=>(s||"").toLowerCase().replace(/[ً-ْـ]/g,"").replace(/[أإآٱ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه");
+const toast=m=>{const t=$("#toast");t.textContent=m;t.style.display="block";setTimeout(()=>t.style.display="none",2200)};
+const load=()=>{try{O=Object.assign({edit:{},del:[],add:[]},JSON.parse(localStorage.getItem("ovr")||"{}"))}catch(e){}};
+const store=()=>{try{localStorage.setItem("ovr",JSON.stringify(O))}catch(e){toast("تعذّر الحفظ على هذا الجهاز")}};
+async function pin(){
+  let p=null;try{p=localStorage.getItem("pin")}catch(e){}
+  if(!p){const n=prompt("اختر رمزاً سرياً للمدير (أرقام أو حروف). سيُطلب منك في كل دخول.");if(!n){app.innerHTML='<div class="card">لا يمكن فتح المدير بلا رمز. أعد تحميل الصفحة.</div>';return false}try{localStorage.setItem("pin",n)}catch(e){}return true}
+  const a=prompt("أدخل رمز المدير");if(a!==p){app.innerHTML='<div class="card">الرمز غير صحيح. أعد تحميل الصفحة.</div>';return false}return true}
+function all(){ // merged view
+  const L=D.map((d,i)=>{const e=O.edit[i];return Object.assign({_i:i,_s:O.del.includes(i)?"x":e?"e":""},d,e||{})});
+  O.add.forEach((d,j)=>L.push(Object.assign({e:"🍽️",sv:4,m:0,i:[],s:[],k:"رئيسية",cs:[],p:"نباتي",lv:2,sd:[],w:0},d,{_i:D.length+j,_s:"n",_a:j})));
+  return L}
+function home(){
+  const L=all();const f=nz(q).split(/\s+/).filter(Boolean);
+  const R=L.filter(d=>!f.length||f.every(w=>nz(d.n+" "+d.k+" "+(d.cs||[]).join(" ")).includes(w)));
+  app.innerHTML=`<div class="card"><div class="stats"><div><b>${D.length+O.add.length}</b>أطباق</div><div><b>${Object.keys(O.edit).length}</b>معدّلة</div><div><b>${O.add.length}</b>مضافة</div><div><b>${O.del.length}</b>محذوفة</div></div>
+  <div class="row" style="margin-top:12px"><input id="q" type="search" placeholder="ابحث عن طبق لتعديله…" value="${q.replace(/"/g,"&quot;")}"><button class="btn fix" id="add">➕ طبق جديد</button></div></div>
+  <div class="card">${R.slice(0,lim).map(d=>`<div class="item" data-i="${d._i}"><span class="e">${d.e}</span><div style="flex:1"><b>${d.n}</b><small>${d.k} · ${(d.cs||[]).join("، ")||"عالمي"} · ${"⭐".repeat(d.lv||1)}</small></div>${d._s==="x"?'<span class="tag x">محذوف</span>':d._s==="e"?'<span class="tag">معدّل</span>':d._s==="n"?'<span class="tag n">جديد</span>':""}</div>`).join("")||'<p class="note">لا نتائج</p>'}${R.length>lim?`<button class="btn g" id="mr" style="width:100%;margin-top:8px">عرض المزيد (${R.length-lim})</button>`:""}</div>
+  <div class="card"><b>💾 النسخ والنشر</b><p class="note">التعديلات تُحفظ على هذا الجهاز وتظهر في التطبيق هنا فوراً. لنشرها لكل المستخدمين صدّر ملف البيانات ثم سلّمه لي لأرفعه.</p>
+  <div class="row"><button class="btn o" id="exp">⬇️ تصدير data.json كاملاً</button><button class="btn g" id="expo">⬇️ تصدير التعديلات فقط</button><button class="btn g" id="imp">⬆️ استيراد تعديلات</button><button class="btn g" id="np">🔑 تغيير الرمز</button><button class="btn r" id="rs">♻️ مسح كل التعديلات</button></div><input type="file" id="fi" accept=".json" style="display:none"></div>`;
+  $("#q").oninput=e=>{q=e.target.value;const p=e.target.selectionStart;lim=40;home();const n=$("#q");n.focus();n.setSelectionRange(p,p)};
+  app.querySelectorAll(".item").forEach(x=>x.onclick=()=>{sel=+x.dataset.i;view="edit";edit()});
+  $("#add").onclick=()=>{O.add.push({n:"طبق جديد",e:"🍽️",sv:4,m:0,k:"رئيسية",cs:[],p:"نباتي",lv:2,sd:[],w:0,i:[["المكوّن الرئيسي",500],["ملح",5]],s:["اكتب الخطوة الأولى"],t:""});store();sel=D.length+O.add.length-1;view="edit";edit()};
+  const mr=$("#mr");if(mr)mr.onclick=()=>{lim+=60;home()};
+  $("#exp").onclick=()=>dl("data.json",JSON.stringify(merged()));
+  $("#expo").onclick=()=>dl("overrides.json",JSON.stringify(O));
+  $("#imp").onclick=()=>$("#fi").click();
+  $("#fi").onchange=async e=>{try{const j=JSON.parse(await e.target.files[0].text());if(j.d){toast("هذا ملف بيانات كامل لا ملف تعديلات");return}O=Object.assign({edit:{},del:[],add:[]},j);store();toast("تم الاستيراد");home()}catch(x){toast("ملف غير صالح")}};
+  $("#np").onclick=()=>{const n=prompt("الرمز الجديد");if(n){try{localStorage.setItem("pin",n);toast("تم")}catch(e){}}};
+  $("#rs").onclick=()=>{if(confirm("سيُمسح كل ما عدّلته وأضفته على هذا الجهاز. متأكد؟")){O={edit:{},del:[],add:[]};store();home()}}}
+function merged(){ // full data.json with edits applied (deleted removed, sd re-indexed)
+  const keep=[],map={};D.forEach((d,i)=>{if(!O.del.includes(i)){map[i]=keep.length;keep.push(Object.assign({},d,O.edit[i]||{}))}});
+  keep.forEach(d=>{d.sd=(d.sd||[]).map(s=>[map[s[0]],s[1],s[2]]).filter(s=>s[0]!==undefined)});
+  O.add.forEach(d=>keep.push(Object.assign({e:"🍽️",t:"",sv:4,m:0,sd:[],w:0},d)));
+  return{d:keep,c:C}}
+function dl(name,txt){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([txt],{type:"application/json"}));a.download=name;a.click();toast("تم التنزيل")}
+function edit(){
+  const L=all(),d=L.find(x=>x._i===sel);if(!d){view="list";home();return}
+  const isNew=d._s==="n";
+  app.innerHTML=`<button class="btn g" id="bk">← رجوع</button>
+  <div class="card"><div class="row"><div><label>اسم الطبق</label><input id="n" value="${d.n.replace(/"/g,"&quot;")}"></div><div class="fix" style="width:90px"><label>إيموجي</label><input id="e" value="${d.e}" style="text-align:center"></div></div>
+  <div class="row"><div><label>القسم</label><select id="k">${CATS.map(c=>`<option ${c===d.k?"selected":""}>${c}</option>`).join("")}</select></div>
+  <div><label>النوع</label><select id="p">${["دجاج","لحم","بحري","نباتي","صلصة"].map(c=>`<option ${c===d.p?"selected":""}>${c}</option>`).join("")}</select></div>
+  <div><label>النجوم</label><select id="lv">${[1,2,3,4,5].map(c=>`<option value="${c}" ${c===d.lv?"selected":""}>${"⭐".repeat(c)}</option>`).join("")}</select></div>
+  <div><label>تكفي (أشخاص)</label><input id="sv" type="number" min="1" value="${d.sv}"></div></div>
+  <label>الدول (افصل بفاصلة، مثل: العراق، مصر)</label><input id="cs" value="${(d.cs||[]).join("، ")}">
+  <label class="row" style="gap:8px;margin-top:10px"><input type="checkbox" id="w" style="width:22px;min-height:0;flex:none" ${d.w?"checked":""}> فيه مأكولات بحرية مختلف فيها (يُخفى افتراضياً)</label></div>
+  <div class="card"><b>🧂 المكوّنات</b><p class="note">الاسم، الغرام، ثم (اختياري) اسم وحدة مثل «بيضة» وغرام الوحدة الواحدة. المكوّن الأول هو الأساس الافتراضي في الحاسبة.</p><div id="ings"></div><button class="btn g" id="ai">➕ مكوّن</button></div>
+  <div class="card"><b>👨‍🍳 الخطوات</b><label>كل خطوة في سطر</label><textarea id="s">${(d.s||[]).join("\n")}</textarea></div>
+  <div class="row"><button class="btn o" id="sv2">💾 حفظ</button>${isNew?`<button class="btn r" id="dx">🗑️ حذف الطبق الجديد</button>`:d._s==="x"?`<button class="btn" id="rx">↩️ استرجاع</button>`:`<button class="btn r" id="dx">🗑️ حذف</button>`}${d._s==="e"?`<button class="btn g" id="rv">↩️ إلغاء تعديلاتي</button>`:""}</div>`;
+  let ing=(d.i||[]).map(x=>x.slice());
+  const draw=()=>{$("#ings").innerHTML=ing.map((x,j)=>`<div class="ig"><input data-j="${j}" data-f="0" value="${(x[0]||"").replace(/"/g,"&quot;")}" placeholder="المكوّن"><input data-j="${j}" data-f="1" type="number" step="any" value="${x[1]}" placeholder="غم"><input data-j="${j}" data-f="2" value="${x[2]||""}" placeholder="وحدة"><input data-j="${j}" data-f="3" type="number" step="any" value="${x[3]||""}" placeholder="غم/وحدة"><button class="btn r" data-del="${j}" style="padding:6px 10px;min-height:40px">✕</button></div>`).join("");
+    $("#ings").querySelectorAll("input").forEach(i=>i.oninput=()=>{const j=+i.dataset.j,f=+i.dataset.f;ing[j][f]=f===1||f===3?(i.value===""?undefined:parseFloat(i.value)):i.value});
+    $("#ings").querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{ing.splice(+b.dataset.del,1);draw()})};draw();
+  $("#ai").onclick=()=>{ing.push(["",100]);draw()};
+  $("#bk").onclick=()=>{view="list";home()};
+  $("#sv2").onclick=()=>{
+    const clean=ing.filter(x=>x[0]&&x[1]>0).map(x=>{const r=[x[0],+x[1]];if(x[2]&&x[3]>0){r.push(x[2],+x[3])}return r});
+    if(!$("#n").value.trim()||!clean.length){toast("الاسم والمكوّنات مطلوبة");return}
+    const o={n:$("#n").value.trim(),e:$("#e").value.trim()||"🍽️",k:$("#k").value,p:$("#p").value,lv:+$("#lv").value,sv:Math.max(1,+$("#sv").value||4),cs:$("#cs").value.split(/[،,]/).map(x=>x.trim()).filter(Boolean),w:$("#w").checked?1:0,i:clean,s:$("#s").value.split("\n").map(x=>x.trim()).filter(Boolean),m:0};
+    if(isNew)O.add[d._a]=Object.assign({},O.add[d._a],o);else O.edit[sel]=o;
+    store();toast("تم الحفظ ✓")};
+  const dx=$("#dx");if(dx)dx.onclick=()=>{if(!confirm("حذف هذا الطبق؟"))return;if(isNew)O.add.splice(d._a,1);else O.del.push(sel);store();view="list";home()};
+  const rx=$("#rx");if(rx)rx.onclick=()=>{O.del=O.del.filter(x=>x!==sel);store();home()};
+  const rv=$("#rv");if(rv)rv.onclick=()=>{delete O.edit[sel];store();edit()}}
+(async()=>{
+  load();
+  if(!await pin())return;
+  try{const j=await (await fetch("data.json")).json();D=j.d;C=j.c}catch(e){app.innerHTML='<div class="card">تعذّر تحميل البيانات</div>';return}
+  home()})();
+</script>
+</body>
+</html>
