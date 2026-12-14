@@ -48,6 +48,7 @@ body.dt .top{display:none}
 .hero .bg{position:absolute;left:-10px;bottom:-24px;font-size:120px;opacity:.22;transform:rotate(-12deg);user-select:none}
 .hero .stats{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
 .hero .stats span{background:rgba(255,255,255,.2);border-radius:999px;padding:3px 12px;font-size:13px;backdrop-filter:blur(6px)}
+.hero .chip{color:#b4231a;font-weight:700;border:0;background:#fff;text-decoration:none;display:inline-flex;align-items:center;cursor:pointer}
 
 /* sections & carousels */
 .sec{display:flex;align-items:baseline;justify-content:space-between;margin:24px 0 10px}
@@ -219,7 +220,7 @@ function bindGo(){app.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{co
 function home(){
   const ok=D.filter(d=>!d._x&&!(S.hide&&d.w)),today=new Date().toISOString().slice(0,10),seed=hash(today);
   const cnt=new Set(D.flatMap(d=>d.cs)).size;
-  let h=`<div class="hero"><span class="bg">🍽️</span><h2>ماذا تريد أن تطبخ اليوم؟</h2><p>اكتب كمية أي مكوّن عندك، ويحسب لك الباقي.</p><div class="stats"><span>🍲 ${N(D.length)} أكلة</span><span>🌍 ${N(cnt)} دولة</span><span>⭐ من الشارع إلى الفاخر</span></div><div class="stats"><button id="inst" class="chip" style="display:none">📲 ثبّت التطبيق</button><a class="chip" href="admin.html" style="text-decoration:none;color:var(--ink)">⚙️ المدير</a></div></div>`;
+  let h=`<div class="hero"><span class="bg">🍽️</span><h2>ماذا تريد أن تطبخ اليوم؟</h2><p>اكتب كمية أي مكوّن عندك، ويحسب لك الباقي.</p><div class="stats"><span>🍲 ${N(D.length)} أكلة</span><span>🌍 ${N(cnt)} دولة</span><span>⭐ من الشارع إلى الفاخر</span></div><div class="stats"><button id="inst" class="chip" style="display:none">📲 ثبّت التطبيق</button><a class="chip" href="admin.html">⚙️ المدير</a></div></div>`;
   h+=`<div class="sec"><h3>الأقسام</h3></div><div class="cats">${["رئيسية","سلطات","أرز","مقبلات","شوربات","مأكولات بحرية","معكرونة","ساندويتش","مخبوزات","فطور","حلويات","مشروبات","صلصات"].map(c=>`<button class="cat" data-go='{"cat":"${c}"}'><div class="ic" style="background:${grad(c)}">${cg(c)[2]}</div><span>${c}</span></button>`).join("")}</div>`;
   h+=`<div class="chips" style="margin-top:6px">${["دجاج","لحم","بحري","نباتي"].map(p=>`<button class="chip" data-go='{"prot":"${p}"}'>${PL[p]}</button>`).join("")}</div>`;
   const dish=ok.filter(d=>!["صلصات","سلطات","مشروبات","حلويات"].includes(d.k));
